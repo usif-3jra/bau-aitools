@@ -10,7 +10,7 @@ AI For Engineering/
 ├─ portal/                   → single entry page (portal/tools.js = list of tools)
 ├─ shared/                   → engine used by every generic tool
 │  ├─ css/style.css  assets/favicon.svg
-│  ├─ js/  common.js ui.js engine.js admin.js report.js backend.js config.js ml.js (in-browser ML)
+│  ├─ js/  common.js ui.js engine.js admin.js report.js backend.js config.js ml.js (in-browser ML) lab.js (shared ML lab)
 │  └─ matlab/exportForWeb.m  → one export function for every tool
 ├─ programs/
 │  ├─ 01-electrical-power-machines/  POWE445-robot-challenge/ (standalone copy of the live robot)
@@ -18,7 +18,7 @@ AI For Engineering/
 │  ├─ 02-communication-electronics/  channel-prediction-adaptive-modulation/
 │  ├─ 03-biomedical/                 glucose-insulin-predictor/
 │  ├─ 04-mechanical/                 vibration-fault-diagnosis/
-│  ├─ 05-civil/                      traffic-signal-optimizer/
+│  ├─ 05-civil/                      traffic-signal-optimizer/  structural-behaviour-reverse-engineering/
 │  ├─ 06-chemical/                   process-control-pid-tuner/
 │  └─ 07-industrial/                 job-time-prediction-scheduling/
 └─ database.rules.json       → Firebase rules for the robot AND all generic tools
@@ -28,17 +28,18 @@ Each generic tool folder has only three files: `index.html` (student), `admin.ht
 ## Tools
 | # | Tool | ML task (MATLAB app) | Export mode | Conventional method beaten |
 |---|------|----------------------|-------------|----------------------------|
-| 01 | Circuit Reverse-Engineering (POWE211/212) | regression, **trained in the browser** (no MATLAB) | browser | two-point formula, standard fixture |
+| 01 | Circuit Reverse-Engineering (POWE211/212) | regression, **trained in the browser** (no MATLAB) | browser | open-circuit shortcut (target: two-point formula) |
 | 01 | Motor Efficiency | regression (Regression Learner) | grid | rated flux at all loads |
 | 02 | Channel Prediction | regression | grid | last SNR report used as current |
 | 03 | Glucose–Insulin Predictor | regression | grid | reactive pump on current glucose |
 | 04 | Vibration Diagnosis | classification (Classification Learner) | predict | technician rule chart |
+| 05 | Structural Behaviour Reverse-Engineering (Structural Analysis) | regression, **trained in the browser** | browser | beam-theory inversion, standard test (50 % load, gauge at L/4) |
 | 05 | Traffic Signal | regression | grid | Webster split |
 | 06 | PID Tuning | regression | grid | fixed SIMC λ = θ |
 | 07 | Job Scheduling | regression | predict | routing standard times |
 
 ## In-browser ML (first-year tools)
-`ml.mode: 'browser'` tools (e.g. Electric Circuits) replace the MATLAB step with a lab inside the page: bench experiments → manual rows (≥ 3) → generated rows → train linear / polynomial / k-NN / tree / random-forest models → compare with the circuit-theory method (R², RMSE, MAE, MAPE, actual-vs-predicted, residual plots) → submit. The submitted model is stored as its recipe (rows + model type) in Firebase and re-trained identically on any computer.
+`ml.mode: 'browser'` tools (Electric Circuits, Structural Analysis) use `shared/js/lab.js`: a tool only supplies its bench, data generator, features and theory estimator. These tools replace the MATLAB step with a lab inside the page: bench experiments → manual rows (≥ 3) → generated rows → train linear / polynomial / k-NN / tree / random-forest models → compare with the circuit-theory method (R², RMSE, MAE, MAPE, actual-vs-predicted, residual plots) → submit. The submitted model is stored as its recipe (rows + model type) in Firebase and re-trained identically on any computer.
 
 ## Student workflow
 1. Sign in (three-part name, ID `20xxxxxxx`) → wait for instructor approval.
