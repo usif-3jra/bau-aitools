@@ -239,6 +239,7 @@ function renderChallenge(el, st, idx) {
   let s = { ...S.cfg.challenge, ...S.chIn };
   el.innerHTML = `<section class="sheet"><div class="sheet-label">SHEET ${idx + 1} — CHALLENGE</div><h2>${esc(ch.title)}</h2><p class="lead" id="chdesc">${ch.describe(p, s)}</p>
     ${ch.inputs ? `<div class="row">${ch.inputs.map(f => `<label class="small">${f.label} <select class="btn" data-in="${f.key}">${f.options.map(o => `<option value="${o.value}" ${String(o.value) === String(s[f.key]) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`).join('')}<span id="innote"></span></div>` : ''}
+    ${ch.playground ? '<div id="play"></div>' : ''}
     <div class="row"><button class="btn" id="rc">▶ RUN ${esc(ch.convLabel.toUpperCase())}</button><button class="btn accent" id="rm" ${model ? '' : 'disabled'}>▶ RUN WITH ML MODEL</button>${model ? `<span class="mono small muted">model: ${esc(model.meta.modelType || '')}</span>` : '<span class="msg warn small">Upload a model in the ML stage first.</span>'}</div>
     ${ch.draw ? '<div class="spacer"></div><div class="canvas-wrap"><canvas id="cv"></canvas></div>' : ''}
     <div class="grid2" style="margin-top:12px">${ch.plots.map((_, i) => `<div><canvas id="pl${i}"></canvas><div class="legend" id="lg${i}"></div></div>`).join('')}</div>
@@ -269,6 +270,7 @@ function renderChallenge(el, st, idx) {
   const note = () => { if ($('#innote', el)) $('#innote', el).innerHTML = ch.inputsNote ? ch.inputsNote(p, s) : ''; };
   $$('[data-in]', el).forEach(x => x.onchange = () => { const f = ch.inputs.find(q => q.key === x.dataset.in); S.chIn[f.key] = typeof f.default === 'number' ? Number(x.value) : x.value; s = { ...S.cfg.challenge, ...S.chIn }; ref = ch.run(p, s, 'reference'); conv = ch.run(p, s, 'conventional'); $('#chdesc', el).innerHTML = ch.describe(p, s); note(); drawFrame(conv.trace, 0); plots([{ run: conv, tag: 'conv' }], 0); $('#out', el).innerHTML = ''; });
   note();
+  if (ch.playground) ch.playground($('#play', el), { p, model, C, UI, esc });
   $('#rc', el).onclick = () => { animate([{ run: conv, tag: 'conv' }]); $('#out', el).innerHTML = `<h3>${esc(ch.convLabel)}</h3>${metricsTable([[esc(ch.refLabel || 'Reference (ideal)'), ref, '100'], [esc(ch.convLabel), conv, '0']])}`; };
   $('#rm', el).onclick = async () => {
     let run; try { run = ch.run(p, s, model); } catch (e) { $('#out', el).innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; return; }

@@ -79,11 +79,14 @@
       weights: Object.assign(w, TOOL.weights || {}), attempts: 3, tolPct: 2, datasetN: TOOL.ml.defaultN || 4000,
       mlThreshold: TOOL.ml.threshold, minIndex: TOOL.challenge.minIndex ?? 60,
       challenge: Object.fromEntries((TOOL.challenge.settings || []).map(s => [s.key, s.default])),
-      sessionOpen: true, certRequiresPass: true
+      sessionOpen: true, certRequiresPass: true, schema: items.map(i => i.key).sort().join(',') + '|' + (TOOL.configVersion || 1)
     };
   }
   function mergeConfig(TOOL, c) {
     const d = defaultConfig(TOOL); if (!c) return d;
+    // stored settings from an older version of the tool (different questions or version) → keep only the session switches
+    const stored = c.schema || (Object.keys(c.weights || {}).sort().join(',') + '|1');
+    if (stored !== d.schema) { for (const k of ['sessionOpen', 'attempts', 'tolPct', 'certRequiresPass']) if (c[k] !== undefined) d[k] = c[k]; return d; }
     for (const k of Object.keys(d)) if (c[k] !== undefined) d[k] = (d[k] && typeof d[k] === 'object') ? Object.assign(d[k], c[k]) : c[k];
     return d;
   }

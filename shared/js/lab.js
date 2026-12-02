@@ -10,6 +10,11 @@
   const ML = () => root.ML;
 
   const splitOf = (n, id) => ML().split(n, 0.2, id + '|' + n);
+  // first n training rows; a tool may instead spread them evenly over its operating range (spec.spread(row) -> number)
+  function pickTrain(s, sp, n, rows) {
+    const t = sp.train; n = Math.min(n || t.length, t.length); if (!s.spread || n >= t.length) return t.slice(0, n);
+    const o = [...t].sort((a, b) => s.spread(rows[a]) - s.spread(rows[b])); return Array.from({ length: n }, (_, k) => o[Math.round(k * (o.length - 1) / Math.max(1, n - 1))]);
+  }
   const nRow = s => s.nIn + s.targets.length;
   function allRows(s, p, id, lab, noise) { return [...(lab.manual || []).map(m => m.slice(0, nRow(s))), ...s.genRows(p, id, lab.gen || 0, noise)]; }
   function trainMulti(s, type, fs, rows, seed) {
@@ -19,7 +24,7 @@
   function buildModel(s, j, p, id) {
     if (j.format !== 'AIENG-BROWSER-v1' || j.toolId !== s.toolId) throw new Error('Not a model of this tool.');
     if (String(j.studentId) !== String(id)) throw new Error('This model belongs to another student ID.');
-    const rows = allRows(s, p, id, j, j.noise), sp = splitOf(rows.length, id), tr = sp.train.slice(0, j.nTrain || sp.train.length), m = trainMulti(s, j.model, j.features, tr.map(i => rows[i]), id);
+    const rows = allRows(s, p, id, j, j.noise), sp = splitOf(rows.length, id), tr = pickTrain(s, sp, j.nTrain, rows), m = trainMulti(s, j.model, j.features, tr.map(i => rows[i]), id);
     m.meta = j; m.noise = j.noise; return m;
   }
   function validate(s, model, p, id) {
@@ -30,12 +35,13 @@
 
   function render(el, api, s) {
     const { p, id, cfg, esc, UI } = api, M = ML(), noise = (cfg.challenge.noise ?? 1) / 100, NG = Math.max(200, Math.min(3000, Number(cfg.datasetN) || 1000));
-    const MIN = s.minManual || 3, T = s.targets, nT = T.length, thr = cfg.mlThreshold;
+    const MIN = s.minManual || 3, T = s.targets, nT = T.length, thr = cfg.mlThreshold, MODEL_KEYS = s.models || ['linear', 'poly2', 'knn', 'tree', 'forest'];
+    const rangeOf = t => typeof t.range === 'function' ? t.range(p) : t.range, D = s.derived;
     const W = api.work.lab || {}, lab = { manual: (W.manual || []).map(r => r.slice()), gen: W.gen || 0 };
     const L = { results: {}, sel: null, tgt: 0 };
     (W.results || []).forEach(r => { L.results[r.key] = { ...r, m: r.m.map(q => ({ ...q })) }; });
     const persist = () => api.save({ 'lab/manual': lab.manual, 'lab/gen': lab.gen, 'lab/results': null });
-    const saveResults = () => api.save({ 'lab/results': Object.values(L.results).map(r => ({ key: r.key, name: r.name, type: r.type, fs: r.fs, n: r.n, m: r.m.map(q => ({ r2: q.r2, rmse: q.rmse })) })) });
+    const saveResults = () => api.save({ 'lab/results': Object.values(L.results).map(r => ({ key: r.key, name: r.name, type: r.type, fs: r.fs, n: r.n, d: r.d || null, m: r.m.map(q => ({ r2: q.r2, rmse: q.rmse })) })) });
     const REFS = s.references || [{ name: s.refName, f: s.reference }];
     const rows = () => allRows(s, p, id, lab, noise);
     el.innerHTML = `<section class="sheet"><div class="sheet-label">SHEET ${api.idx + 1} — MACHINE LEARNING LAB</div><h2>${s.title || 'Reverse-engineering with data'}</h2>
@@ -43,9 +49,9 @@
       <h3>1 · ${s.benchTitle || 'Bench — practice cases'}</h3><div id="bench"></div>
       <h3>2 · Dataset</h3><div id="ds"></div>
       <h3>3 · Train and compare</h3>
-      <div class="row"><b class="small">Features:</b>${Object.entries(s.features).map(([k, f], i) => `<label class="small"><input type="radio" name="fs" value="${k}" ${i === 0 ? 'checked' : ''}> ${f.label}</label>`).join('')}</div>
-      <div class="row"><b class="small">Models:</b>${Object.entries(M.MODELS).map(([k, m]) => `<label class="small" title="${m.note}"><input type="checkbox" data-m="${k}" ${k === 'linear' || k === 'forest' ? 'checked' : ''}> ${m.name}</label>`).join('')}</div>
-      <div class="row"><b class="small">Training rows:</b><select class="btn" id="ntr" style="width:auto"></select><span class="small muted">fewer rows = less experience for the model; the test rows stay the same</span></div>
+      ${Object.keys(s.features).length > 1 ? `<div class="row"><b class="small">Features:</b>${Object.entries(s.features).map(([k, f], i) => `<label class="small"><input type="radio" name="fs" value="${k}" ${i === 0 ? 'checked' : ''}> ${f.label}</label>`).join('')}</div>` : `<input type="radio" name="fs" value="${Object.keys(s.features)[0]}" checked hidden>`}
+      <div class="row"><b class="small">Models:</b>${MODEL_KEYS.map(k => `<label class="small" title="${M.MODELS[k].note}"><input type="checkbox" data-m="${k}" ${s.allModelsChecked || k === 'linear' || k === 'forest' ? 'checked' : ''}> ${M.MODELS[k].name}</label>`).join('')}</div>
+      <div class="row"><b class="small">Training rows:</b><input type="range" id="ntr" min="20" max="800" step="10" value="800" style="width:260px"><b class="mono" id="ntrv">800</b><span class="small muted">fewer rows = less experience for the model; the test rows stay the same</span></div>
       <div class="row"><button class="btn primary" id="train">▶ TRAIN SELECTED MODELS</button><span class="small muted" id="tmsg"></span></div>
       <div id="cmp"></div><div id="insp"></div>
       <h3>4 · Submit your model</h3><div id="sub"></div><div id="mlres"></div>
@@ -67,10 +73,10 @@
       $('#gen').onclick = () => { lab.gen = Math.max(0, NG - nm); changed(); };
       $('#clr').onclick = () => { lab.gen = 0; changed(); };
       $('#csv').onclick = () => UI.download(`${s.toolId}_dataset_${id}.csv`, C.toCSV(['source', ...s.csvHeader], all.map((r, i) => [i < nm ? 'manual' : 'generated', ...r.slice(0, nRow(s))])), 'text/csv');
-      const nT = splitOf(Math.max(1, all.length), id).train.length, opts = [20, 50, 100, 200, 400].filter(v => v < nT);
-      $('#ntr').innerHTML = [...opts.map(v => `<option value="${v}">${v}</option>`), `<option value="${nT}" selected>all ${nT}</option>`].join('');
+      const nT = splitOf(Math.max(1, all.length), id).train.length, sl = $('#ntr');
+      sl.min = Math.min(20, nT); sl.max = Math.max(20, nT); sl.value = nT; $('#ntrv').textContent = nT; sl.oninput = () => { $('#ntrv').textContent = sl.value; };
     }
-    const score = r => Math.min(...r.m.map(q => q.r2));
+    const score = r => D && D.err && r.d ? -D.err(r.d, p) : Math.min(...r.m.map(q => q.r2));
     function best() { const ks = Object.keys(L.results); return ks.length ? ks.reduce((u, v) => score(L.results[v]) > score(L.results[u]) ? v : u) : null; }
     function refsOnTest() {
       const all = rows(), sp = splitOf(all.length, id), te = sp.test.map(i => all[i]);
@@ -84,23 +90,24 @@
       if (!L.refs) refsOnTest();
       const b = best(); if (!L.sel) L.sel = b;
       const cell = q => `<td class="num">${C.fmt(q.r2, 4)}</td><td class="num">${C.fmt(q.rmse, 4)}</td>`;
-      const line = (name, r, key, n, star) => `<tr data-k="${key}" style="cursor:pointer${star ? ';background:#e5f4e4' : ''}"><td>${star ? '★ ' : ''}${name}</td><td class="num">${n}</td>${r.m.map(cell).join('')}</tr>`;
-      $('#cmp').innerHTML = `<p class="small">Every model is tested on the same ${L.nTest} held-out rows it never saw. Click a row to inspect it; ★ = best model so far (highest R² on its weaker target). RMSE carries each target's own unit. R² can be negative when a model does worse than always predicting the mean.</p>
-        <div class="tbl-wrap"><table class="spec"><tr><th rowspan="2">MODEL</th><th rowspan="2">TRAINING ROWS</th>${T.map(t => `<th colspan="2">${t.label.toUpperCase()}</th>`).join('')}</tr><tr>${T.map(t => `<th>R²</th><th>RMSE [${t.unit}]</th>`).join('')}</tr>
-        ${L.refs.map(r => line(`<i>${r.name} (no ML)</i>`, r, r.key, '—', false)).join('')}${keys.map(k => line(L.results[k].name, L.results[k], k, L.results[k].n, k === b)).join('')}</table></div>`;
+      const dcell = r => D ? D.cols.map((c, i) => `<td class="num">${r.d && isFinite(r.d[i]) ? C.fmt(r.d[i], 4) : '—'}</td>`).join('') : '';
+      const line = (name, r, key, n, star) => `<tr data-k="${key}" style="cursor:pointer${star ? ';background:#e5f4e4' : ''}"><td>${star ? '★ ' : ''}${name}</td><td class="num">${n}</td>${r.m.map(cell).join('')}${dcell(r)}</tr>`;
+      $('#cmp').innerHTML = `<p class="small">Every model is tested on the same ${L.nTest} held-out rows it never saw. Click a row to inspect it; ★ = best model so far (${D && D.err ? (D.bestText || 'smallest error in ' + D.title) : 'highest R²'}).${D && D.note ? ' ' + D.note : ''} RMSE carries each target's own unit. R² can be negative when a model does worse than always predicting the mean.</p>
+        <div class="tbl-wrap"><table class="spec"><tr><th rowspan="2">MODEL</th><th rowspan="2">TRAINING ROWS</th>${T.map(t => `<th colspan="2">${t.label.toUpperCase()}</th>`).join('')}${D ? `<th colspan="${D.cols.length}">${D.title.toUpperCase()}</th>` : ''}</tr><tr>${T.map(t => `<th>R²</th><th>RMSE [${t.unit}]</th>`).join('')}${D ? D.cols.map(c => `<th>${c}</th>`).join('') : ''}</tr>
+        ${L.refs.map(r => line(`<i>${r.name} (no ML)</i>`, { ...r, d: D && D.truth ? D.truth(p) : null }, r.key, '—', false)).join('')}${keys.map(k => line(L.results[k].name, L.results[k], k, L.results[k].n, k === b)).join('')}</table></div>`;
       el.querySelectorAll('#cmp [data-k]').forEach(r => r.onclick = () => { L.sel = r.dataset.k; inspect(); });
       inspect(); subPanel();
     }
     function inspect() {
       const r = L.sel && (L.sel.startsWith('ref') ? (L.refs || []).find(q => q.key === L.sel) : L.results[L.sel]); if (!r) { $('#insp').innerHTML = ''; return; }
-      if (!r.pred) { const all = rows(), sp = splitOf(all.length, id), f = trainMulti(s, r.type, r.fs, sp.train.slice(0, r.n).map(i => all[i]), id); r.pred = L.yTest.map(x => f(x.slice(0, s.nIn))); }
+      if (!r.pred) { const all = rows(), sp = splitOf(all.length, id), f = trainMulti(s, r.type, r.fs, pickTrain(s, sp, r.n, all).map(i => all[i]), id); r.pred = L.yTest.map(x => f(x.slice(0, s.nIn))); }
       const k = L.tgt, t = T[k], y = L.yTest.map(q => q[s.nIn + k]), yh = r.pred.map(q => q[k]), e = yh.map((v, i) => v - y[i]), u = t.unit;
       $('#insp').innerHTML = `<div class="row" style="margin-top:10px"><b>${esc(r.name)}</b><span class="grow"></span>${T.map((q, i) => `<button class="btn sm ${i === k ? 'primary' : ''}" data-t="${i}">${q.key}</button>`).join('')}</div>
         <div class="grid3"><canvas id="p1"></canvas><canvas id="p2"></canvas><canvas id="p3"></canvas></div>
         <div class="tbl-wrap" style="max-height:200px;overflow:auto;margin-top:8px"><table class="spec"><tr><th>TEST ROW</th><th>ACTUAL [${u}]</th><th>PREDICTED [${u}]</th><th>ERROR [${u}]</th><th>|ERROR| [${u}]</th></tr>
         ${y.slice(0, 25).map((v, i) => `<tr><td class="mono">${i + 1}</td><td class="num">${C.fmt(v, 4)}</td><td class="num">${C.fmt(yh[i], 4)}</td><td class="num">${C.fmt(e[i], 3)}</td><td class="num">${C.fmt(Math.abs(e[i]), 3)}</td></tr>`).join('')}</table></div>`;
       el.querySelectorAll('#insp [data-t]').forEach(b => b.onclick = () => { L.tgt = +b.dataset.t; inspect(); });
-      const lim = t.range, span = lim[1] - lim[0], cl = v => isFinite(v) ? Math.max(lim[0] - span, Math.min(lim[1] + span, v)) : lim[0];
+      const lim = rangeOf(t), span = lim[1] - lim[0], cl = v => isFinite(v) ? Math.max(lim[0] - span, Math.min(lim[1] + span, v)) : lim[0];
       M.scatter($('#p1'), y, yh.map(cl), { title: `actual vs predicted ${t.key}`, xlabel: `actual [${u}]`, xr: lim, yr: lim, ref: 'diag' });
       const ea = e.map(v => isFinite(v) ? Math.abs(v) : 0).sort((a, b) => a - b), er = (ea[Math.floor(ea.length * 0.98)] || 1) * 1.2;
       M.scatter($('#p2'), yh.map(cl), e.map(v => isFinite(v) ? v : 0), { title: 'residual vs predicted', xlabel: `predicted [${u}]`, xr: lim, yr: [-er, er], ref: 'zero' });
@@ -112,14 +119,14 @@
       if (!types.length) { $('#tmsg').textContent = 'Select at least one model.'; return; }
       $('#tmsg').textContent = 'Training… (a few seconds)'; $('#train').disabled = true;
       setTimeout(() => {
-        refsOnTest(); const sp = splitOf(all.length, id), tr = sp.train.slice(0, n).map(i => all[i]);
-        for (const t of types) { const f = trainMulti(s, t, fs, tr, id), key = `${t}|${fs}|${n}`; L.results[key] = { key, name: `${M.MODELS[t].name} · ${s.features[fs].short || fs}`, type: t, fs, n, ...met(L.yTest, L.yTest.map(x => f(x.slice(0, s.nIn)))) }; L.sel = key; }
+        refsOnTest(); const sp = splitOf(all.length, id), tr = pickTrain(s, sp, n, all).map(i => all[i]);
+        for (const t of types) { const f = trainMulti(s, t, fs, tr, id), key = `${t}|${fs}|${n}`; L.results[key] = { key, name: Object.keys(s.features).length > 1 ? `${M.MODELS[t].name} · ${s.features[fs].short || fs}` : M.MODELS[t].name, type: t, fs, n, d: D ? D.fn(f, tr, p) : null, ...met(L.yTest, L.yTest.map(x => f(x.slice(0, s.nIn)))) }; L.sel = key; }
         saveResults(); $('#tmsg').textContent = ''; $('#train').disabled = false; compare();
       }, 30);
     };
     function subPanel() {
       const keys = Object.keys(L.results), r = api.res('ml');
-      $('#sub').innerHTML = keys.length ? `<div class="row"><select class="btn" id="pick">${keys.map(k => `<option value="${k}" ${k === best() ? 'selected' : ''}>${k === best() ? '★ ' : ''}${esc(L.results[k].name)} · ${L.results[k].n} rows · R² ${C.fmt(score(L.results[k]), 4)}</option>`).join('')}</select><button class="btn accent" id="go">SUBMIT FOR VALIDATION</button></div>
+      $('#sub').innerHTML = keys.length ? `<div class="row"><select class="btn" id="pick">${keys.map(k => `<option value="${k}" ${k === best() ? 'selected' : ''}>${k === best() ? '★ ' : ''}${esc(L.results[k].name)} · ${L.results[k].n} rows · ${D && D.err && L.results[k].d ? 'error ' + C.fmt(D.err(L.results[k].d, p), 3) + ' %' : 'R² ' + C.fmt(score(L.results[k]), 4)}</option>`).join('')}</select><button class="btn accent" id="go">SUBMIT FOR VALIDATION</button></div>
         <p class="small muted">The submitted model is re-trained from your dataset and tested on ${s.nHidden || 500} hidden cases it has never seen.</p>` : `<p class="small muted">Train at least one model first.</p>`;
       if (r.done && !$('#mlres').innerHTML) $('#mlres').innerHTML = `<div class="msg ${r.correct ? 'ok' : 'info'}">Last submission: ${esc(r.modelType || '')} — ${esc(r.text || '')}${r.correct ? ' ✔ passed' : ''}.</div>`;
       if (!keys.length) return;
@@ -143,5 +150,5 @@
     const lab = (rec.work && rec.work.lab) || {}, m = lab.model;
     return `<p>Dataset built by the student: ${(lab.manual || []).length} manual bench row(s) + ${lab.gen || 0} generated row(s).${m ? ` Submitted model: ${m.modelType}.` : ''}</p>`;
   }
-  root.Lab = { render, buildModel, validate, reportHTML, trainMulti, allRows, splitOf };
+  root.Lab = { render, buildModel, validate, reportHTML, trainMulti, allRows, splitOf, pickTrain };
 })(typeof window !== 'undefined' ? window : globalThis);

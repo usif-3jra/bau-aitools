@@ -81,12 +81,40 @@
     for (let t = 0; t < nT; t++) { const idx = X.map(() => Math.floor(R() * X.length)); trees.push(buildTree(X, y, idx, opt, 0)); }
     return x => trees.reduce((s, tr) => s + walk(tr, x), 0) / nT;
   }
+  // small neural network: 1 hidden layer of tanh units, standardised input/output, full-batch Adam, deterministic
+  // neural network with a direct linear connection: y = linear(x) + network(x); extends trends beyond the data like a line
+  function fitNNskip(X, y, o = {}) {
+    const lin = fitLinear(X, y), r = y.map((v, i) => v - lin(X[i])), net = fitNN(X, r, o);
+    return x => lin(x) + net(x);
+  }
+  function fitNN(X, y, o = {}) {
+    const R = C.rng('AIENG|nn|' + (o.seed || 0)), H = o.hidden || 12, E = o.epochs || 600, lr = o.lr || 0.02, t = scaler(X), Z = X.map(t), d = Z[0].length, n = Z.length;
+    const my = y.reduce((a, b) => a + b, 0) / n, sy = Math.sqrt(y.reduce((a, b) => a + (b - my) ** 2, 0) / n) || 1, Y = y.map(v => (v - my) / sy);
+    const W1 = Array.from({ length: H }, () => Array.from({ length: d }, () => R.normal() / Math.sqrt(d))), b1 = new Array(H).fill(0), W2 = Array.from({ length: H }, () => R.normal() / Math.sqrt(H)); let b2 = 0;
+    const P = [W1.flat(), b1, W2, [b2]], m = P.map(a => new Array(a.length).fill(0)), v = P.map(a => new Array(a.length).fill(0));
+    const h = new Array(H);
+    for (let ep = 1; ep <= E; ep++) {
+      const g1 = new Array(H * d).fill(0), gb1 = new Array(H).fill(0), g2 = new Array(H).fill(0); let gb2 = 0;
+      for (let i = 0; i < n; i++) {
+        const z = Z[i]; let out = b2;
+        for (let k = 0; k < H; k++) { let a = b1[k]; for (let j = 0; j < d; j++) a += W1[k][j] * z[j]; h[k] = Math.tanh(a); out += W2[k] * h[k]; }
+        const e = 2 * (out - Y[i]) / n; gb2 += e;
+        for (let k = 0; k < H; k++) { g2[k] += e * h[k]; const dh = e * W2[k] * (1 - h[k] * h[k]); gb1[k] += dh; for (let j = 0; j < d; j++) g1[k * d + j] += dh * z[j]; }
+      }
+      const G = [g1, gb1, g2, [gb2]], c1 = 1 - 0.9 ** ep, c2 = 1 - 0.999 ** ep;
+      G.forEach((g, q) => g.forEach((gi, i) => { m[q][i] = 0.9 * m[q][i] + 0.1 * gi; v[q][i] = 0.999 * v[q][i] + 0.001 * gi * gi; P[q][i] -= lr * (m[q][i] / c1) / (Math.sqrt(v[q][i] / c2) + 1e-8); }));
+      for (let k = 0; k < H; k++) for (let j = 0; j < d; j++) W1[k][j] = P[0][k * d + j];
+      for (let k = 0; k < H; k++) { b1[k] = P[1][k]; W2[k] = P[2][k]; } b2 = P[3][0];
+    }
+    return x => { const z = t(x); let out = b2; for (let k = 0; k < H; k++) { let a = b1[k]; for (let j = 0; j < d; j++) a += W1[k][j] * z[j]; out += W2[k] * Math.tanh(a); } return my + sy * out; };
+  }
   const MODELS = {
     linear: { name: 'Linear regression', fit: fitLinear, note: 'straight-line (weighted sum) of the features' },
     poly2: { name: 'Polynomial regression (degree 2)', fit: fitPoly2, note: 'adds squares and products of the features' },
     knn: { name: 'k-nearest neighbours (k = 5)', fit: fitKNN, note: 'average of the 5 most similar training rows' },
     tree: { name: 'Decision tree', fit: fitTree, note: 'a sequence of if–then splits on the features' },
-    forest: { name: 'Random forest (30 trees)', fit: fitForest, note: 'average of 30 trees grown on resampled data' }
+    forest: { name: 'Random forest (30 trees)', fit: fitForest, note: 'average of 30 trees grown on resampled data' },
+    nn: { name: 'Neural network (12 neurons)', fit: (X, y, o = {}) => fitNNskip(X, y, { epochs: 200, ...o }), note: 'one hidden layer of 12 tanh neurons plus a direct linear connection, trained by gradient descent' }
   };
 
   /* ---------- evaluation ---------- */
