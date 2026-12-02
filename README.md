@@ -78,3 +78,6 @@ All data is in Firebase, not in GitHub. The robot keeps using `students/` and `c
 - Questions (1–5 agreement): Q1 topic understanding · Q2 AI understanding · Q3 style · Q4 ease of use · Q5 learning benefit (= faculty KPI K5).
 - Instructor: new **Survey** tab — K5, Tool Experience Index, response rates, pre→post gain and normalized gain for Q1–Q2, answer distributions, responses table, CSV.
 - Data: `students/<uid>/survey/{pre,post}` (robot) and `tools/<id>/students/<uid>/survey/{pre,post}`; each written once. **Publish the updated `database.rules.json` before uploading the new code**, or survey answers are refused.
+
+
+Last published: 2 Dec 2026
