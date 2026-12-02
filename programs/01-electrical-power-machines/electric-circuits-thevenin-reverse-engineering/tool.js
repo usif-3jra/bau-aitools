@@ -210,7 +210,7 @@
   const loadOpts = LOADS.map(v => ({ value: v, label: ohm(v) }));
 
   root.TOOL = {
-    id: 'cir-thevenin', courseLine: 'POWE211 · POWE212 ELECTRIC CIRCUITS', title: 'Circuit Reverse-Engineering Challenge', subtitle: 'Estimating the Thevenin equivalent of sealed networks from load tests',
+    id: 'cir-thevenin', surveyTopic: 'Thevenin and Norton equivalents', courseLine: 'POWE211 · POWE212 ELECTRIC CIRCUITS', title: 'Circuit Reverse-Engineering Challenge', subtitle: 'Estimating the Thevenin equivalent of sealed networks from load tests',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF ELECTRICAL AND COMPUTER ENGINEERING', assessment: 'Electric Circuits Technical Assessment',
     cover1: 'covering Thevenin and Norton equivalents, load tests, the two-point method,', cover2: 'and machine-learning models trained in the browser to reverse-engineer sealed networks.',
     sketchLabel: 'BLACK-BOX TEST BENCH', sketchSVG, params, systemHTML, sheets: [sh1, sh2, sh3],

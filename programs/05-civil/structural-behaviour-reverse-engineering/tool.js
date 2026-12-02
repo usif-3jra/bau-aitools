@@ -196,7 +196,7 @@
   }
 
   root.TOOL = {
-    id: 'str-beam-identification', courseLine: 'STRUCTURAL ANALYSIS', title: 'Structural Behaviour Reverse-Engineering Challenge', subtitle: 'Identifying stiffness and support fixity of beams from their measured deflections',
+    id: 'str-beam-identification', surveyTopic: 'beam deflection analysis and support conditions', courseLine: 'STRUCTURAL ANALYSIS', title: 'Structural Behaviour Reverse-Engineering Challenge', subtitle: 'Identifying stiffness and support fixity of beams from their measured deflections',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF CIVIL AND ENVIRONMENTAL ENGINEERING', assessment: 'Structural Analysis Technical Assessment',
     cover1: 'covering partially fixed beams, inverse beam analysis, support settlement,', cover2: 'and machine-learning models trained in the browser to identify hidden structural properties.',
     sketchLabel: 'PROOF-LOAD TEST RIG', sketchSVG, params, systemHTML, sheets: [sh1, sh2, sh3],

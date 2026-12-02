@@ -50,15 +50,20 @@ function cards() {
   $('#tog').onclick = () => A.be.saveConfig({ ...A.cfg, sessionOpen: !A.cfg.sessionOpen });
 }
 function tabs() {
-  const t = [['wait', `Waiting room (${list().filter(r => r.status === 'pending').length})`], ['students', 'Students & marks'], ['board', 'Leaderboard'], ['settings', 'Settings & marks'], ['key', 'Answer key']];
+  const t = [['wait', `Waiting room (${list().filter(r => r.status === 'pending').length})`], ['students', 'Students & marks'], ['board', 'Leaderboard'], ['survey', `Survey (${list().filter(r => r.survey && r.survey.post).length})`], ['settings', 'Settings & marks'], ['key', 'Answer key']];
   $('#tabs').innerHTML = t.map(([k, n]) => `<button class="tab ${A.tab === k ? 'active' : ''}" data-t="${k}">${n}</button>`).join('');
   $$('#tabs .tab').forEach(b => b.onclick = () => { A.tab = b.dataset.t; A.editing = false; render(true); });
 }
+function paneSurvey(el) {
+  const L = list().filter(r => r.status !== 'rejected').map(r => { const res = (r.work && r.work.results) || {}, mk = C.computeMarks(T, res, r.overrides, A.cfg);
+    return { name: r.profile.name, id: r.profile.id, survey: r.survey || {}, finished: !!(res.sim && res.sim.done), pct: res.sim && res.sim.done ? mk.pct : null }; });
+  window.Survey.pane(el, T, L, { k5Target: 70 });
+}
 function render(force) {
   cards(); tabs();
-  const sig = A.tab + JSON.stringify(list().map(r => [r.uid, r.profile, r.status, A.tab === 'wait' ? 0 : r.work, r.overrides, r.presence && r.presence.stage])) + JSON.stringify(A.cfg);
+  const sig = A.tab + JSON.stringify(list().map(r => [r.uid, r.profile, r.status, A.tab === 'wait' ? 0 : r.work, r.overrides, r.presence && r.presence.stage, r.survey])) + JSON.stringify(A.cfg);
   if (!force && sig === A.lastSig) { updOnline(); return; } A.lastSig = sig;
-  const y = window.scrollY; ({ wait: paneWait, students: paneStudents, board: paneBoard, settings: paneSettings, key: paneKey })[A.tab]($('#pane')); window.scrollTo(0, y); updOnline();
+  const y = window.scrollY; ({ wait: paneWait, students: paneStudents, board: paneBoard, survey: paneSurvey, settings: paneSettings, key: paneKey })[A.tab]($('#pane')); window.scrollTo(0, y); updOnline();
 }
 function paneWait(el) {
   const d = dup(), P = list().filter(r => r.status === 'pending').sort((a, b) => a.profile.requestedAt - b.profile.requestedAt), R = list().filter(r => r.status === 'rejected');

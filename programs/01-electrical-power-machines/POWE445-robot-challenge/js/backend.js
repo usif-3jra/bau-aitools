@@ -33,6 +33,7 @@ async function firebaseBackend(role) {
     requestAccess: (uid, profile) => D.set(ref(`students/${uid}/profile`), profile),
     watchStudent: (uid, cb) => D.onValue(ref('students/' + uid), s => cb(s.val()), e => console.error(e)),
     saveWork: (uid, patch) => D.update(ref(`students/${uid}/work`), patch),
+    saveSurvey: (uid, kind, data) => D.set(ref(`students/${uid}/survey/${kind}`), data),
     heartbeat: (uid, stage) => D.set(ref(`students/${uid}/presence`), { lastSeen: Date.now(), stage: stage || 0 }),
     watchConfig: cb => D.onValue(ref('config'), s => cb(s.val()), () => cb(null)),
     // ---- admin
@@ -90,6 +91,7 @@ function localBackend() {
     requestAccess: (uid, profile) => write(`students/${uid}/profile`, profile),
     watchStudent: (uid, cb) => watch('students/' + uid, cb),
     saveWork: (uid, patch) => { const db = load(); for (const k of Object.keys(patch)) set(db, `students/${uid}/work/${k}`, patch[k]); save(db); return Promise.resolve(); },
+    saveSurvey: (uid, kind, data) => write(`students/${uid}/survey/${kind}`, data),
     heartbeat: (uid, stage) => write(`students/${uid}/presence`, { lastSeen: Date.now(), stage: stage || 0 }),
     watchConfig: cb => watch('config', cb),
     async adminSignIn(_email, password) {

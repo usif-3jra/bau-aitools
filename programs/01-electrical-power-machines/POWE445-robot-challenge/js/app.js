@@ -52,8 +52,9 @@ function attach(uid) {
     if (!S.p || S.p._id !== rec.profile.id) { S.p = C.generateParams(rec.profile.id); S.p._id = rec.profile.id; }
     const st = rec.status || 'pending';
     if (st === 'approved') {
-      if (S.view !== 'main' || prevStatus !== 'approved') renderMain(); else refreshChrome();
-    } else if (st === 'rejected') renderRejected(); else renderWaiting();
+      if (needPre(rec)) { if (S.view !== 'pre') renderPre(); }
+      else if (S.view !== 'main' || prevStatus !== 'approved') renderMain(); else refreshChrome();
+    } else if (st === 'rejected') renderRejected(); else if (S.view !== 'waiting' || S.waitPre !== !!(rec.survey && rec.survey.pre)) renderWaiting();
   });
   clearInterval(S.hb);
   S.hb = setInterval(() => S.be.heartbeat(S.uid, S.view === 'main' ? S.stage : 0).catch(() => {}), 30000);
@@ -110,22 +111,38 @@ function renderLogin() {
   $('#go').addEventListener('click', go);
   [fn, sid].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
 }
+/* ================================================================== survey (pre: waiting room · post: before results) */
+const SURVEY_T = { id: 'powe445-robot', title: 'Self-Balancing Robot Challenge', surveyTopic: 'state-space modelling and control (controllability, observability, stability)' };
+const survey = () => (S.rec && S.rec.survey) || {};
+const needPre = rec => !(rec.survey && rec.survey.pre) && !(rec.work && rec.work.results && Object.keys(rec.work.results).length);
+const submitSurvey = kind => data => S.be.saveSurvey(S.uid, kind, data);
+function preBlock(full) {
+  return survey().pre ? '<div class="msg ok">✔ Thank you — your starting survey is recorded.</div>'
+    : `<h3>${full ? 'Before you start' : 'While you wait'}: a 1-minute survey</h3><p class="small muted">Two questions about where you stand today. You answer them again at the end, so we can measure what the tool adds. There are no right answers and they do not affect your marks.</p>${window.Survey.formHTML(SURVEY_T, 'pre')}`;
+}
+function renderPre() {
+  S.view = 'pre'; const pr = S.rec.profile;
+  app.innerHTML = `${shellHead()}<div class="login-wrap"><div class="sheet" style="max-width:720px;width:100%"><div class="sheet-label">SHEET 00 — BEFORE YOU START</div>
+    <h2>Welcome, ${esc(pr.name.split(' ')[0])}</h2>${preBlock(true)}</div></div>${footer()}`;
+  window.Survey.wire(app, SURVEY_T, 'pre', submitSurvey('pre'));
+}
 function renderWaiting() {
-  S.view = 'waiting';
+  S.view = 'waiting'; S.waitPre = !!survey().pre;
   const pr = S.rec.profile;
-  app.innerHTML = `${shellHead()}<div class="login-wrap"><div class="sheet" style="max-width:640px;width:100%">
+  app.innerHTML = `${shellHead()}<div class="login-wrap"><div class="sheet" style="max-width:720px;width:100%">
     <div class="sheet-label">SHEET 00 — WAITING ROOM</div>
     <h2><span class="wait-dot"></span>Waiting for instructor approval</h2>
     <p class="lead">Your request is in the control room. Keep this page open — it opens automatically as soon as you are accepted.</p>
     <dl class="kv"><dt>NAME</dt><dd>${esc(pr.name)}</dd><dt>ID</dt><dd>${esc(pr.id)}</dd><dt>REQUESTED</dt><dd>${new Date(pr.requestedAt).toLocaleTimeString()}</dd></dl>
     <div class="spacer"></div><canvas id="wcv"></canvas>
+    <div class="spacer"></div><div id="presv">${preBlock(false)}</div>
     <div class="spacer"></div><button class="btn sm" id="chg">Wrong details? Sign out</button>
   </div></div>${footer()}`;
   const rv = new UI.RobotView($('#wcv'), S.p, { height: 220 }); rv.setScene({ showTrack: false, L: 0.6 });
   let t0 = performance.now();
   const tick = () => { if (S.view !== 'waiting') return; const t = (performance.now() - t0) / 1000; rv.draw({ x: 0.3 + 0.02 * Math.sin(t * 0.8), th: 0.03 * Math.sin(t * 2.1) * Math.exp(-0.02 * t) + 0.004 * Math.sin(t * 7), t }); requestAnimationFrame(tick); };
   tick();
-  $('#chg').onclick = signOut;
+  $('#chg').onclick = signOut; if (!survey().pre) window.Survey.wire($('#presv'), SURVEY_T, 'pre', submitSurvey('pre'));
 }
 function renderRejected() {
   S.view = 'rejected';
@@ -515,6 +532,12 @@ function stage5(el) {
 
 /* ================================================================== stage 6 */
 function stage6(el) {
+  if (!survey().post) {
+    el.innerHTML = `<section class="sheet"><div class="sheet-label">SHEET 06 — FINAL SURVEY</div><h2>One minute before your results</h2>
+      <p class="lead">You have finished every task. Please rate the tool honestly — your answers help us improve it and do not affect your marks. Your marks, certificate and report appear right after.</p><div id="postsv">${window.Survey.formHTML(SURVEY_T, 'post')}</div></section>`;
+    window.Survey.wire($('#postsv', el), SURVEY_T, 'post', async d => { await submitSurvey('post')(d); S.rec.survey = { ...survey(), post: d }; stage6(el); });
+    return;
+  }
   const mk = C.computeMarks(work().results, S.rec.overrides, S.cfg);
   const sim = res('sim'); const eligible = !S.cfg.certRequiresPass || sim.correct;
   const cert = work().cert;
@@ -542,6 +565,7 @@ function stage6(el) {
   $('#rep', el).onclick = () => openReport();
 }
 function openReport() {
+  if (!survey().post) { UI.toast(unlocked(6) ? 'Please answer the short final survey first — then your report and certificate are ready.' : 'Your report is available after you finish the challenge and the final survey.', 'warn'); if (unlocked(6)) go(6); return; }
   const ml = res('ml');
   if (ml.done && !ml.slice) { const m = loadModel(); if (m) save({ 'results/ml/slice': Report.packSlice(m) }); }
   Report.open(S.rec, S.cfg);

@@ -36,8 +36,8 @@ function attach(uid) {
     if (!rec || !rec.profile) return renderLogin();
     if (!S.p || S.p._id !== rec.profile.id) { S.p = T.params(rec.profile.id); S.p._id = String(rec.profile.id); }
     const st = rec.status || 'pending';
-    if (st === 'approved') { if (S.view !== 'main' || prev !== 'approved') renderMain(); else chrome(); }
-    else if (st === 'rejected') renderRejected(); else renderWaiting();
+    if (st === 'approved') { if (needPre(rec)) { if (S.view !== 'pre') renderPre(); } else if (S.view !== 'main' || prev !== 'approved') renderMain(); else chrome(); }
+    else if (st === 'rejected') renderRejected(); else if (S.view !== 'waiting' || S.waitPre !== !!(rec.survey && rec.survey.pre)) renderWaiting();
   });
   clearInterval(S.hb); S.hb = setInterval(() => S.be.heartbeat(S.uid, S.view === 'main' ? S.stage + 1 : 0).catch(() => {}), 30000);
   S.be.heartbeat(S.uid, 0).catch(() => {});
@@ -73,12 +73,26 @@ function renderLogin() {
   };
   $('#go').onclick = go; [fn, sid].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
 }
+/* ---------------------------------------------------------------- survey (pre: waiting room / before start · post: before results) */
+const survey = () => (S.rec && S.rec.survey) || {};
+const needPre = rec => !(rec.survey && rec.survey.pre) && !(rec.work && rec.work.results && Object.keys(rec.work.results).length);
+const submitSurvey = kind => data => S.be.saveSurvey(S.uid, kind, data);
+function preBlock(full) {
+  return survey().pre ? '<div class="msg ok">✔ Thank you — your starting survey is recorded.</div>'
+    : `<h3>${full ? 'Before you start' : 'While you wait'}: a 1-minute survey</h3><p class="small muted">Two questions about where you stand today. You answer them again at the end, so we can measure what the tool adds. There are no right answers and they do not affect your marks.</p>${window.Survey.formHTML(T, 'pre')}`;
+}
+function renderPre() {
+  S.view = 'pre'; const pr = S.rec.profile;
+  app.innerHTML = `${head()}<div class="login-wrap"><div class="sheet" style="max-width:720px;width:100%"><div class="sheet-label">SHEET 00 — BEFORE YOU START</div>
+    <h2>Welcome, ${esc(pr.name.split(' ')[0])}</h2>${preBlock(true)}</div></div>${footer()}`;
+  window.Survey.wire(app, T, 'pre', submitSurvey('pre'));
+}
 function renderWaiting() {
-  S.view = 'waiting'; const pr = S.rec.profile;
-  app.innerHTML = `${head()}<div class="login-wrap"><div class="sheet" style="max-width:600px;width:100%"><div class="sheet-label">SHEET 00 — WAITING ROOM</div>
+  S.view = 'waiting'; S.waitPre = !!survey().pre; const pr = S.rec.profile;
+  app.innerHTML = `${head()}<div class="login-wrap"><div class="sheet" style="max-width:720px;width:100%"><div class="sheet-label">SHEET 00 — WAITING ROOM</div>
     <h2><span class="wait-dot"></span>Waiting for instructor approval</h2><p class="lead">Keep this page open — it opens automatically as soon as you are accepted.</p>
-    <dl class="kv"><dt>NAME</dt><dd>${esc(pr.name)}</dd><dt>ID</dt><dd>${esc(pr.id)}</dd></dl><div class="spacer"></div><button class="btn sm" id="chg">Wrong details? Sign out</button></div></div>${footer()}`;
-  $('#chg').onclick = signOut;
+    <dl class="kv"><dt>NAME</dt><dd>${esc(pr.name)}</dd><dt>ID</dt><dd>${esc(pr.id)}</dd></dl><div class="spacer"></div><div id="presv">${preBlock(false)}</div><div class="spacer"></div><button class="btn sm" id="chg">Wrong details? Sign out</button></div></div>${footer()}`;
+  $('#chg').onclick = signOut; if (!survey().pre) window.Survey.wire($('#presv'), T, 'pre', submitSurvey('pre'));
 }
 function renderRejected() {
   S.view = 'rejected';
@@ -115,7 +129,10 @@ function go(i) {
 }
 const nextBtn = i => (i < STAGES.length && unlocked(i)) ? `<button class="btn accent" data-next="${i}">Continue to stage ${i + 1} →</button>` : '';
 const wireNext = el => $$('[data-next]', el).forEach(b => b.onclick = () => go(+b.dataset.next));
-function openReport() { window.Report.open(T, S.rec, S.cfg); }
+function openReport() {
+  if (!survey().post) { const r = STAGES.length - 1; UI.toast(unlocked(r) ? 'Please answer the short final survey first — then your report and certificate are ready.' : 'Your report is available after you finish the challenge and the final survey.', 'warn'); if (unlocked(r)) go(r); return; }
+  window.Report.open(T, S.rec, S.cfg);
+}
 
 /* ---------------------------------------------------------------- question sheets */
 function renderSheet(el, st, idx) {
@@ -274,6 +291,12 @@ function renderChallenge(el, st, idx) {
 
 /* ---------------------------------------------------------------- results */
 function renderResults(el, st, idx) {
+  if (!survey().post) {
+    el.innerHTML = `<section class="sheet"><div class="sheet-label">SHEET ${idx + 1} — FINAL SURVEY</div><h2>One minute before your results</h2>
+      <p class="lead">You have finished every task. Please rate the tool honestly — your answers help us improve it and do not affect your marks. Your marks, certificate and report appear right after.</p><div id="postsv">${window.Survey.formHTML(T, 'post')}</div></section>`;
+    window.Survey.wire($('#postsv', el), T, 'post', async d => { await submitSurvey('post')(d); S.rec.survey = { ...survey(), post: d }; renderResults(el, st, idx); });
+    return;
+  }
   const mk = C.computeMarks(T, work().results, S.rec.overrides, S.cfg), sim = res('sim'), ok = !S.cfg.certRequiresPass || sim.correct, cert = work().cert;
   el.innerHTML = `<section class="sheet"><div class="sheet-label">SHEET ${idx + 1} — RESULTS</div><h2>Marks summary</h2>
     <div class="tbl-wrap"><table class="spec"><tr><th>#</th><th>ITEM</th><th>STATUS</th><th>MARK</th></tr>

@@ -90,7 +90,7 @@
   }
 
   root.TOOL = {
-    id: 'che-pid-tuner', courseLine: 'CHEMICAL ENGINEERING · PROCESS CONTROL', title: 'PI Tuning Challenge', subtitle: 'Learning the closed-loop cost map to tune six plant loops',
+    id: 'che-pid-tuner', surveyTopic: 'PID tuning of process loops', courseLine: 'CHEMICAL ENGINEERING · PROCESS CONTROL', title: 'PI Tuning Challenge', subtitle: 'Learning the closed-loop cost map to tune six plant loops',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF CHEMICAL AND PETROLEUM ENGINEERING', assessment: 'Process Control Technical Assessment',
     cover1: 'covering FOPDT models, Ziegler–Nichols and SIMC tuning rules,', cover2: 'and a machine-learning cost model that chooses the tuning of six plant loops.',
     sketchLabel: 'REACTOR TEMPERATURE LOOP', sketchSVG, params, systemHTML, sheets: [sh1, sh2],

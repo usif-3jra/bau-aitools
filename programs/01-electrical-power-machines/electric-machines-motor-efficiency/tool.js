@@ -135,7 +135,7 @@
   }
 
   root.TOOL = {
-    id: 'em-motor-efficiency', courseLine: 'ELECTRIC MACHINES', title: 'Motor Efficiency Challenge', subtitle: 'Learning the efficiency map of an induction-motor drive',
+    id: 'em-motor-efficiency', surveyTopic: 'induction-motor equivalent circuits and efficiency', courseLine: 'ELECTRIC MACHINES', title: 'Motor Efficiency Challenge', subtitle: 'Learning the efficiency map of an induction-motor drive',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF ELECTRICAL AND COMPUTER ENGINEERING', assessment: 'Electric Machines Technical Assessment',
     cover1: 'covering the induction-motor equivalent circuit, torque, losses and efficiency,', cover2: 'and a machine-learning efficiency model that sets the flux level of a VFD.',
     sketchLabel: 'INDUCTION MOTOR + VFD', sketchSVG, params, systemHTML, sheets: [sh1, sh2],

@@ -13,7 +13,7 @@ AI For Engineering/
 │  ├─ js/  common.js ui.js engine.js admin.js report.js backend.js config.js ml.js (in-browser ML) lab.js (shared ML lab)
 │  └─ matlab/exportForWeb.m  → one export function for every tool
 ├─ programs/
-│  ├─ 01-electrical-power-machines/  POWE445-robot-challenge/ (standalone copy of the live robot)
+│  ├─ 01-electrical-power-machines/  POWE445-robot-challenge/ (own code; served from this repo like every other tool)
 │  │                                 electric-circuits-thevenin-reverse-engineering/  electric-machines-motor-efficiency/
 │  ├─ 02-communication-electronics/  channel-prediction-adaptive-modulation/
 │  ├─ 03-biomedical/                 glucose-insulin-predictor/
@@ -66,12 +66,15 @@ Admins: `admins/<uid> = true` (already set for the robot account). With `apiKey:
 ## Status of the pass marks
 Pass marks (ML R²/accuracy and minimum Index) were calibrated with Python proxies of the MATLAB learners (linear, trees, ensembles, SVM, NN) on several IDs. They separate linear/weak models from good nonlinear ones, but should be confirmed with real MATLAB runs before the first class; all are editable from the instructor Settings tab.
 
-## Deploying to GitHub Pages (recommended)
-1. **Do not change the existing `powe445-challenge` repository** — it is the live robot that students already use; the portal links to it.
-2. Create a new public repository (e.g. `ai-for-engineering`) and upload the **contents** of this folder (README, index.html, .nojekyll, portal/, shared/, programs/, database.rules.json) to its root.
-3. Settings → Pages → Deploy from branch `main`, folder `/ (root)`. The portal is then at `https://usif-3jra.github.io/ai-for-engineering/`.
-4. Firebase console → Realtime Database → Rules → paste `database.rules.json` → Publish (the robot part is unchanged; it only adds `tools/`).
-5. Nothing else is needed in Firebase: the domain `usif-3jra.github.io` is already authorised, anonymous + email sign-in are already on, and your admin account (`admins/<uid>`) already works for every tool.
+## Deploying to GitHub Pages
+All tools, the POWE445 robot included, are served from one repository (`ai-for-engineering`); see `AI_for_Engineering_Deployment_Steps` in the project. The old `powe445-challenge` repository only redirects to the robot's new address.
 
 ## Student data
 All data is in Firebase, not in GitHub. The robot keeps using `students/` and `config/`; every new tool writes only under `tools/<toolId>/`. Uploading files to GitHub or publishing these rules does not delete or change existing student records.
+
+## Student survey and KPIs (all tools, including the POWE445 robot)
+- **Before:** in the waiting room (or on a "Before you start" page if admitted first) students answer Q1–Q2. Students who already have progress are not asked.
+- **After:** when the challenge is done, the Results stage shows Q1–Q5 + an optional comment; marks, certificate and report unlock after it.
+- Questions (1–5 agreement): Q1 topic understanding · Q2 AI understanding · Q3 style · Q4 ease of use · Q5 learning benefit (= faculty KPI K5).
+- Instructor: new **Survey** tab — K5, Tool Experience Index, response rates, pre→post gain and normalized gain for Q1–Q2, answer distributions, responses table, CSV.
+- Data: `students/<uid>/survey/{pre,post}` (robot) and `tools/<id>/students/<uid>/survey/{pre,post}`; each written once. **Publish the updated `database.rules.json` before uploading the new code**, or survey answers are refused.

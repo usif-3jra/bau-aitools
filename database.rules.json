@@ -32,6 +32,36 @@
           "$q": {
             ".validate": "newData.isNumber()"
           }
+        },
+        "survey": {
+          "$kind": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists()",
+            ".validate": "($kind === 'pre' && newData.hasChildren(['q1','q2','at'])) || ($kind === 'post' && newData.hasChildren(['q1','q2','q3','q4','q5','at']))",
+            "q1": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+            },
+            "q2": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+            },
+            "q3": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+            },
+            "q4": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+            },
+            "q5": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "comment": {
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     },
@@ -62,6 +92,36 @@
             "overrides": {
               "$q": {
                 ".validate": "newData.isNumber()"
+              }
+            },
+            "survey": {
+              "$kind": {
+                ".write": "auth != null && auth.uid === $uid && !data.exists()",
+                ".validate": "($kind === 'pre' && newData.hasChildren(['q1','q2','at'])) || ($kind === 'post' && newData.hasChildren(['q1','q2','q3','q4','q5','at']))",
+                "q1": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+                },
+                "q2": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+                },
+                "q3": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+                },
+                "q4": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+                },
+                "q5": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+                },
+                "at": {
+                  ".validate": "newData.isNumber()"
+                },
+                "comment": {
+                  ".validate": "newData.isString() && newData.val().length <= 500"
+                },
+                "$other": {
+                  ".validate": false
+                }
               }
             }
           }

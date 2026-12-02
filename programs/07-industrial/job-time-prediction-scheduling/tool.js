@@ -96,7 +96,7 @@
       <div><svg viewBox="0 0 400 300" style="width:100%">${sketchSVG('#0d2b55', '#1f5fa8')}</svg></div></div>`;
   }
   root.TOOL = {
-    id: 'ind-job-scheduling', courseLine: 'PRODUCTION PLANNING AND CONTROL', title: 'Job Scheduling Challenge', subtitle: 'Predicting processing times to schedule a cell and promise completion dates',
+    id: 'ind-job-scheduling', surveyTopic: 'job sequencing and work measurement', courseLine: 'PRODUCTION PLANNING AND CONTROL', title: 'Job Scheduling Challenge', subtitle: 'Predicting processing times to schedule a cell and promise completion dates',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF INDUSTRIAL ENGINEERING', assessment: 'Production Planning Technical Assessment',
     cover1: 'covering SPT and EDD sequencing, standard time and learning curves,', cover2: 'and a machine-learning processing-time predictor that drives the schedule.',
     sketchLabel: 'MACHINING CELL', sketchSVG, systemHTML, params, sheets: [sh1, sh2],

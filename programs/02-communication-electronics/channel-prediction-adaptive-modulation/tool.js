@@ -99,7 +99,7 @@
       <div><svg viewBox="0 0 420 360" style="width:100%">${sketchSVG('#0d2b55', '#1f5fa8')}</svg></div></div>`;
   }
   root.TOOL = {
-    id: 'com-channel-prediction', courseLine: 'COMMUNICATION SYSTEMS', title: 'Channel Prediction Challenge', subtitle: 'Predicting a fading channel to drive adaptive modulation',
+    id: 'com-channel-prediction', surveyTopic: 'fading channels and adaptive modulation', courseLine: 'COMMUNICATION SYSTEMS', title: 'Channel Prediction Challenge', subtitle: 'Predicting a fading channel to drive adaptive modulation',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF ELECTRICAL AND COMPUTER ENGINEERING', assessment: 'Communication Systems Technical Assessment',
     cover1: 'covering BER of M-QAM, modulation thresholds, Doppler and channel ageing,', cover2: 'and a machine-learning SNR predictor that drives adaptive modulation.',
     sketchLabel: 'MOBILE RADIO LINK', sketchSVG, params, systemHTML, sheets: [sh1, sh2],

@@ -122,7 +122,7 @@
   }
   const P0 = params; // keep the student id with the parameters so the challenge can find its survey rows
   root.TOOL = {
-    id: 'mec-vibration-diagnosis', courseLine: 'MECHANICAL VIBRATIONS', title: 'Vibration Diagnosis Challenge', subtitle: 'Diagnosing rotating-machine faults from vibration features',
+    id: 'mec-vibration-diagnosis', surveyTopic: 'vibration analysis for machine fault diagnosis', courseLine: 'MECHANICAL VIBRATIONS', title: 'Vibration Diagnosis Challenge', subtitle: 'Diagnosing rotating-machine faults from vibration features',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF MECHANICAL ENGINEERING', assessment: 'Mechanical Vibrations Technical Assessment',
     cover1: 'covering bearing defect frequencies, vibration severity, unbalance force,', cover2: 'and a machine-learning classifier that diagnoses pump faults.',
     sketchLabel: 'MOTOR–PUMP SET', sketchSVG, systemHTML, sheets: [sh1, sh2],

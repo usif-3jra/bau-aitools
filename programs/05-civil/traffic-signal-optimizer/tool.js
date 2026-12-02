@@ -96,7 +96,7 @@
       <div><svg viewBox="0 0 420 400" style="width:100%">${sketchSVG('#0d2b55', '#1f5fa8')}</svg></div></div>`;
   }
   root.TOOL = {
-    id: 'civ-traffic-signal', courseLine: 'CIVIL ENGINEERING · TRANSPORTATION ENGINEERING', title: 'Traffic Signal Challenge', subtitle: 'Learning intersection delay to set green splits through the day',
+    id: 'civ-traffic-signal', surveyTopic: 'traffic signal timing and intersection delay', courseLine: 'CIVIL ENGINEERING · TRANSPORTATION ENGINEERING', title: 'Traffic Signal Challenge', subtitle: 'Learning intersection delay to set green splits through the day',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF CIVIL AND ENVIRONMENTAL ENGINEERING', assessment: 'Transportation Engineering Technical Assessment',
     cover1: "covering flow ratios, Webster's optimum cycle and signal delay,", cover2: 'and a machine-learning delay model that sets the green split hour by hour.',
     sketchLabel: 'SIGNALISED INTERSECTION', sketchSVG, params, systemHTML, sheets: [sh1, sh2],

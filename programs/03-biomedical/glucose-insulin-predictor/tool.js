@@ -121,7 +121,7 @@
   }
 
   root.TOOL = {
-    id: 'bme-glucose-predictor', courseLine: 'BIOMEDICAL ENGINEERING · PHYSIOLOGICAL SYSTEMS', title: 'Glucose Predictor Challenge', subtitle: 'Predicting blood glucose 30 minutes ahead for an insulin pump',
+    id: 'bme-glucose-predictor', surveyTopic: 'glucose–insulin modelling', courseLine: 'BIOMEDICAL ENGINEERING · PHYSIOLOGICAL SYSTEMS', title: 'Glucose Predictor Challenge', subtitle: 'Predicting blood glucose 30 minutes ahead for an insulin pump',
     dept: 'FACULTY OF ENGINEERING · DEPARTMENT OF BIOMEDICAL ENGINEERING', assessment: 'Biomedical Engineering Technical Assessment',
     cover1: 'covering the Bergman minimal model, its steady state and linearised dynamics,', cover2: 'and a machine-learning glucose predictor inside an insulin-pump controller.',
     sketchLabel: 'CGM + INSULIN PUMP', sketchSVG, params, systemHTML, sheets: [sh1, sh2],
